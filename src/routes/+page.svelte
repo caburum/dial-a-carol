@@ -1,24 +1,25 @@
 <script lang="ts">
-	import mapboxgl, { type Map, type GeoJSONSource, type GeoJSONFeature } from 'mapbox-gl';
+	import mapboxgl, { type Map, type GeoJSONSource } from 'mapbox-gl';
 	import { PUBLIC_MAPBOX_ACCESS_TOKEN } from '$env/static/public';
 	import 'mapbox-gl/dist/mapbox-gl.css';
-	import { onDestroy, onMount } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
 	import type { PageData } from './$types';
 	import { invalidateAll } from '$app/navigation';
 	import { loading } from '$lib/form';
 	import LoadingRing from '$lib/LoadingRing.svelte';
-	import { point, booleanPointInPolygon } from '@turf/turf';
+	import { booleanPointInPolygon } from '@turf/turf';
 	import type { Feature, MultiPolygon, Polygon } from 'geojson';
 	import { updated } from '$app/stores';
 	import IconButton from '@smui/icon-button';
 	import { isOnline } from '$lib/stores';
+	import boundariesUrl from '$lib/boundaries.geojson?url';
 
 	let { data }: { data: PageData } = $props();
 
 	let mapContainer: HTMLDivElement,
 		map: Map,
 		isMapLoaded = $state(false),
-		boundaries: Feature<Polygon | MultiPolygon>[] = $state([]),
+		boundaries: Feature<Polygon | MultiPolygon>[] = [],
 		previousFeaturesCount = 0,
 		confettiParticles: Array<{
 			x: number;
@@ -56,7 +57,7 @@
 		}
 
 		// Start animation
-		if (confettiCanvas && confettiParticles.length > 0) {
+		if (confettiCanvas && confettiParticles.length > 0 && animationFrameId == null) {
 			animateConfetti();
 		}
 	}
@@ -95,6 +96,8 @@
 
 		if (confettiParticles.length > 0) {
 			animationFrameId = requestAnimationFrame(animateConfetti);
+		} else {
+			animationFrameId = null;
 		}
 	}
 
@@ -112,6 +115,7 @@
 	let latestRequestId = 0;
 	const yieldToMain = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 	async function updateOccupiedBoundaries() {
+		if (boundaries.length === 0) return; // waiting for first run
 		const requestId = ++latestRequestId;
 
 		// Wait for any active confetti to finish
@@ -180,6 +184,11 @@
 			center: [-5.5, 42],
 			zoom: 1.9
 		});
+
+		let boundariesPromise: Promise<{
+			type: 'FeatureCollection';
+			features: Feature<Polygon | MultiPolygon>[];
+		}> = fetch(boundariesUrl).then((r) => r.json());
 
 		map.on('load', async () => {
 			isMapLoaded = true;
@@ -284,14 +293,8 @@
 				}
 			});
 
-			// https://docs.mapbox.com/mapbox-gl-js/assets/us_states.geojson
-			// https://raw.githubusercontent.com/datasets/geo-countries/main/data/countries.geojson
-			// /boundaries.geojson
-			let boundariesData: {
-				type: 'FeatureCollection';
-				features: Feature<Polygon | MultiPolygon>[];
-			} = await fetch('./boundaries.geojson').then((r) => r.json());
-
+			// fetch happens while map is loading, synchronizes here
+			const boundariesData = await boundariesPromise;
 			map.addSource('boundaries', {
 				type: 'geojson',
 				data: boundariesData
@@ -346,9 +349,7 @@
 		});
 
 		console.log('checking occupied boundaries...');
-
-		// cancel any pending boundary update and start a new one
-		updateOccupiedBoundaries();
+		untrack(() => updateOccupiedBoundaries());
 	});
 
 	const refresh = () => {
