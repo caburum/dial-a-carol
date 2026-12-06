@@ -1,5 +1,17 @@
 import json
 
+def get_bbox(geometry):
+	if geometry['type'] == 'Polygon':
+		coords = [pt for ring in geometry['coordinates'] for pt in ring]
+	elif geometry['type'] == 'MultiPolygon':
+		coords = [pt for poly in geometry['coordinates'] for ring in poly for pt in ring]
+	else:
+		return None
+
+	xs = [pt[0] for pt in coords]
+	ys = [pt[1] for pt in coords]
+	return [min(xs), min(ys), max(xs), max(ys)]
+
 boundaries = []
 
 sources = [
@@ -20,6 +32,7 @@ for group, file, name_key in sources:
 		boundaries.append({
 			'type': 'Feature',
 			'geometry': feature['geometry'],
+			'bbox': get_bbox(feature['geometry']),
 			'properties': {
 				'name': name
 			},

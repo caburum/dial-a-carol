@@ -109,40 +109,61 @@
 		});
 	}
 
-	let pendingBoundaryUpdate: Promise<void> | null = null;
-
+	let latestRequestId = 0;
+	const yieldToMain = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 	async function updateOccupiedBoundaries() {
-		const occupiedBoundaries = new Set();
+		const requestId = ++latestRequestId;
 
 		// Wait for any active confetti to finish
 		if (confettiParticles.length > 0) {
 			await waitForConfettiToEnd();
 		}
 
-		await Promise.all(
-			data.features.map((feature) => {
-				return new Promise<void>((resolve) => {
-					const pt = point(feature.geometry.coordinates);
-					for (const boundaryFeature of boundaries) {
-						if (booleanPointInPolygon(pt, boundaryFeature.geometry)) {
-							occupiedBoundaries.add(boundaryFeature.id);
-							break;
-						}
-					}
-					resolve();
-				});
-			})
-		);
+		if (requestId !== latestRequestId) return;
 
-		console.log('finished checking occupied boundaries', occupiedBoundaries);
-		map.getLayer('boundaries-fill') &&
-			map.setPaintProperty('boundaries-fill', 'fill-color', [
-				'match',
-				['id'],
-				Array.from(occupiedBoundaries),
-				'#13294B',
-				'transparent'
-			]);
+		const occupiedBoundaries: (string | number)[] = [];
+		const coords = data.features.map((f) => f.geometry.coordinates);
+
+		const start = performance.now();
+		let chunkStart = start;
+
+		for (const boundaryFeature of boundaries) {
+			if (!boundaryFeature.bbox || boundaryFeature.id === undefined) continue;
+			const [minX, minY, maxX, maxY] = boundaryFeature.bbox;
+
+			for (let i = 0; i < coords.length; i++) {
+				const pt = coords[i];
+				const x = pt[0];
+				const y = pt[1];
+
+				if (x < minX || x > maxX || y < minY || y > maxY) {
+					continue;
+				}
+
+				if (booleanPointInPolygon(pt, boundaryFeature.geometry)) {
+					occupiedBoundaries.push(boundaryFeature.id);
+					break;
+				}
+			}
+
+			// Yield every ~8ms so painting, scrolling, and animations don't drop frames
+			if (performance.now() - chunkStart > 8) {
+				await yieldToMain();
+				if (requestId !== latestRequestId) return;
+				chunkStart = performance.now();
+			}
+		}
+
+		console.log(`finished checking occupied boundaries in ${performance.now() - start}ms`, occupiedBoundaries);
+		if (map.getLayer('boundaries-fill')) {
+			map.setPaintProperty(
+				'boundaries-fill',
+				'fill-color',
+				occupiedBoundaries.length > 0
+					? ['match', ['id'], Array.from(occupiedBoundaries), '#13294B', 'transparent']
+					: 'transparent'
+			);
+		}
 	}
 
 	onMount(async () => {
@@ -326,8 +347,8 @@
 
 		console.log('checking occupied boundaries...');
 
-		// Cancel any pending boundary update and start a new one
-		pendingBoundaryUpdate = updateOccupiedBoundaries();
+		// cancel any pending boundary update and start a new one
+		updateOccupiedBoundaries();
 	});
 
 	const refresh = () => {
