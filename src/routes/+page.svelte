@@ -32,13 +32,36 @@
 		confettiCanvas: HTMLCanvasElement | null = null,
 		animationFrameId: number | null = null;
 
+	function coordsToGeoJSON(coords: Float32Array) {
+		const count = coords.length / 2;
+		const features = new Array(count);
+
+		for (let i = 0, j = 0; i < coords.length; i += 2, j++) {
+			features[j] = {
+				type: 'Feature' as const,
+				properties: null,
+				geometry: {
+					type: 'Point' as const,
+					coordinates: [coords[i], coords[i + 1]] as [number, number]
+				}
+			};
+		}
+
+		console.log(features);
+
+		return {
+			type: 'FeatureCollection' as const,
+			features
+		};
+	}
+
 	function triggerConfetti(coords: [number, number]) {
 		// Convert lng/lat to screen coordinates
 		const point = map.project(coords);
 		const x = point.x;
 		const y = point.y;
 
-		console.log('triggering confetti at', coords, '->', x, y);
+		console.debug('triggering confetti at', coords, '->', x, y);
 
 		// Create confetti particles
 		const particleCount = 30;
@@ -126,7 +149,7 @@
 		if (requestId !== latestRequestId) return;
 
 		const occupiedBoundaries: (string | number)[] = [];
-		const coords = data.features.map((f) => f.geometry.coordinates);
+		const coords = data.coords;
 
 		const start = performance.now();
 		let chunkStart = start;
@@ -135,16 +158,15 @@
 			if (!boundaryFeature.bbox || boundaryFeature.id === undefined) continue;
 			const [minX, minY, maxX, maxY] = boundaryFeature.bbox;
 
-			for (let i = 0; i < coords.length; i++) {
-				const pt = coords[i];
-				const x = pt[0];
-				const y = pt[1];
+			for (let i = 0; i < coords.length; i += 2) {
+				const x = coords[i];
+				const y = coords[i + 1];
 
 				if (x < minX || x > maxX || y < minY || y > maxY) {
 					continue;
 				}
 
-				if (booleanPointInPolygon(pt, boundaryFeature.geometry)) {
+				if (booleanPointInPolygon([x, y], boundaryFeature.geometry)) {
 					occupiedBoundaries.push(boundaryFeature.id);
 					break;
 				}
@@ -198,26 +220,21 @@
 			(window as any).addFakeCall = () => {
 				const randomLng = -180 + Math.random() * 360;
 				const randomLat = -90 + Math.random() * 180;
-				const newFeature = {
-					type: 'Feature' as const,
-					properties: {},
-					geometry: {
-						type: 'Point' as const,
-						coordinates: [randomLng, randomLat] as [number, number]
-					}
-				};
+				const next = new Float32Array(data.coords.length + 2);
+				next.set(data.coords);
+				next[data.coords.length] = randomLng;
+				next[data.coords.length + 1] = randomLat;
+
 				data = {
 					...data,
-					features: [...data.features, newFeature]
+					coords: next,
+					count: data.count + 1
 				};
 			};
 
 			map.addSource('calls', {
 				type: 'geojson',
-				data: {
-					type: 'FeatureCollection',
-					features: data.features
-				}
+				data: coordsToGeoJSON(data.coords)
 			});
 
 			// map.addLayer(
@@ -325,30 +342,25 @@
 	});
 
 	$effect(() => {
-		console.log(data.features);
-
-		if (data.features.length === 0) return; // error state
+		const coords = data.coords;
+		const currentCount = coords.length / 2;
+		if (currentCount === 0) return; // error state
 
 		// Detect new calls and trigger confetti
-		const newCalls = data.features.length - previousFeaturesCount;
-		if (newCalls > 0 && previousFeaturesCount > 0) {
-			// Get the newly added features
-			const startIdx = previousFeaturesCount;
-			for (let i = startIdx; i < data.features.length; i++) {
-				const feature = data.features[i];
-				triggerConfetti(feature.geometry.coordinates);
+		const newCalls = currentCount - previousFeaturesCount;
+		if (newCalls > 0 && previousFeaturesCount > 0 && map) {
+			const MAX_CONFETTI_BURSTS = 10;
+			const startIdx = Math.max(previousFeaturesCount, currentCount - MAX_CONFETTI_BURSTS);
+			for (let i = startIdx; i < currentCount; i++) {
+				triggerConfetti([coords[i * 2], coords[i * 2 + 1]]);
 			}
 		}
-		previousFeaturesCount = data.features.length;
+		previousFeaturesCount = currentCount;
 
-		console.log('feature count changed, updating map source...');
+		console.debug('feature count changed, updating map source...');
+		map?.getSource<GeoJSONSource>('calls')?.setData(coordsToGeoJSON(coords));
 
-		map?.getSource<GeoJSONSource>('calls')?.setData({
-			type: 'FeatureCollection',
-			features: data.features
-		});
-
-		console.log('checking occupied boundaries...');
+		console.debug('checking occupied boundaries...');
 		untrack(() => updateOccupiedBoundaries());
 	});
 

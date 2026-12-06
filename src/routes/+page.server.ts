@@ -23,34 +23,32 @@ export const load = (async ({ setHeaders }) => {
 			return state / 2147483647;
 		}
 
+		const buffer = new Float32Array(calls.length * 2);
+		let offset = 0;
+
+		for (let i = 0; i < calls.length; i++) {
+			const raw = calls[i].coords;
+			if (!raw) continue;
+
+			const comma = raw.indexOf(',');
+			if (comma === -1) continue;
+
+			const lat = Number(raw.slice(0, comma));
+			const lng = Number(raw.slice(comma + 1));
+			if (Number.isNaN(lat) || Number.isNaN(lng)) continue;
+
+			buffer[offset++] = lng + (random() - 0.5) * 0.01;
+			buffer[offset++] = lat + (random() - 0.5) * 0.01;
+		}
+
 		return {
-			features: calls
-				.map((c) => {
-					let lonlat = c.coords.split(',').map(Number).reverse();
-					if (lonlat.length !== 2) return null;
-
-					// add some randomness to coords so they spread out
-					lonlat[0] += (random() - 0.5) * 0.01;
-					lonlat[1] += (random() - 0.5) * 0.01;
-
-					return {
-						type: 'Feature' as const,
-						properties: {
-							// name: c.name
-						},
-						geometry: {
-							type: 'Point' as const,
-							coordinates: lonlat as [number, number] // [Number(c.lon), Number(c.lat)]
-						}
-					};
-				})
-				.filter((i) => i !== null),
+			coords: buffer.slice(0, offset),
 			count: calls.length
 		};
 	} catch (e) {
 		console.error('Error loading calls:', e);
 		return {
-			features: [],
+			coords: new Float32Array(0),
 			count: 0
 		};
 	}
