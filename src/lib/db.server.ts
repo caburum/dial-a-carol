@@ -1,12 +1,18 @@
-import { MongoClient, ObjectId, type WithId } from 'mongodb';
+import { MongoClient, type Db, type WithId } from 'mongodb';
+import { building } from '$app/environment';
 import { MONGO_URL } from '$env/static/private';
 import type { GeocodeData } from './geocoding.server';
 
-const client = new MongoClient(MONGO_URL);
+let client: MongoClient;
+let db: Db;
 
-client.connect();
+if (!building) {
+	client = new MongoClient(MONGO_URL);
+	client.connect();
+	db = client.db('dial-a-carol');
+}
 
-export const db = client.db('dial-a-carol');
+export { db };
 
 export const logCall = async (countryCode: number, phone: string, data: GeocodeData) => {
 	const collection = db.collection<Call>('calls');

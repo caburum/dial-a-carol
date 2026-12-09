@@ -1,9 +1,8 @@
 import { parse } from 'web-csv-toolbox';
+import { CSV_SOURCE_URL } from '$env/static/private';
 
 export const getCalls = async () => {
-	const res = await fetch(
-		'https://docs.google.com/spreadsheets/d/115MTAMJJ31PJ1FJXp_welS00ZRoQWdyY2vop8vj-mws/export?format=csv&range=D:D'
-	);
+	const res = await fetch(CSV_SOURCE_URL);
 
 	const csv = await res.text();
 

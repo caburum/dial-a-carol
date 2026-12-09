@@ -10,10 +10,6 @@ export const load = (async ({ setHeaders }) => {
 	try {
 		const calls = await getCalls();
 
-		setHeaders({
-			'Cache-Control': 'public, max-age=120'
-		});
-
 		let seed = 42;
 		let state = seed % 2147483647; // Use a large prime number for the modulus
 		if (state <= 0) state += 2147483646;
@@ -40,6 +36,10 @@ export const load = (async ({ setHeaders }) => {
 			buffer[offset++] = lng + (random() - 0.5) * 0.01;
 			buffer[offset++] = lat + (random() - 0.5) * 0.01;
 		}
+
+		setHeaders({
+			'Cache-Control': 'public, max-age=120'
+		});
 
 		return {
 			coords: buffer.slice(0, offset),
