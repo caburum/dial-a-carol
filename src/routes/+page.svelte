@@ -210,8 +210,8 @@
 			projection: {
 				name: 'mercator' // 2d
 			},
-			center: [-5.5, 42],
-			zoom: 1.9
+			center: [-7, 40],
+			zoom: 1.7
 		});
 
 		let boundariesPromise: Promise<{
