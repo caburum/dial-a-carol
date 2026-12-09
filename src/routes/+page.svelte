@@ -30,6 +30,7 @@
 			maxLife: number;
 		}> = [],
 		confettiCanvas: HTMLCanvasElement | null = null,
+		confettiCtx: CanvasRenderingContext2D | null = null,
 		animationFrameId: number | null = null;
 
 	function coordsToGeoJSON(coords: Float32Array) {
@@ -47,8 +48,6 @@
 			};
 		}
 
-		console.log(features);
-
 		return {
 			type: 'FeatureCollection' as const,
 			features
@@ -57,10 +56,7 @@
 
 	function triggerConfetti(coords: [number, number]) {
 		// Convert lng/lat to screen coordinates
-		const point = map.project(coords);
-		const x = point.x;
-		const y = point.y;
-
+		const { x, y } = map.project(coords);
 		console.debug('triggering confetti at', coords, '->', x, y);
 
 		// Create confetti particles
@@ -79,20 +75,16 @@
 			});
 		}
 
-		// Start animation
 		if (confettiCanvas && confettiParticles.length > 0 && animationFrameId == null) {
-			animateConfetti();
+			animationFrameId = requestAnimationFrame(animateConfetti);
 		}
 	}
 
 	function animateConfetti() {
-		if (!confettiCanvas) return;
-
-		const ctx = confettiCanvas.getContext('2d');
-		if (!ctx) return;
+		if (!confettiCanvas || !confettiCtx) return;
 
 		// Clear canvas
-		ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+		confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
 
 		// Update and draw particles
 		for (let i = confettiParticles.length - 1; i >= 0; i--) {
@@ -111,10 +103,10 @@
 
 			// Fade out
 			const alpha = p.life / p.maxLife;
-			ctx.fillStyle = `rgba(255, 95, 5, ${alpha * 0.8})`;
-			ctx.beginPath();
-			ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
-			ctx.fill();
+			confettiCtx.fillStyle = `rgba(255, 95, 5, ${alpha * 0.8})`;
+			confettiCtx.beginPath();
+			confettiCtx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+			confettiCtx.fill();
 		}
 
 		if (confettiParticles.length > 0) {
@@ -142,9 +134,9 @@
 		const requestId = ++latestRequestId;
 
 		// Wait for any active confetti to finish
-		if (confettiParticles.length > 0) {
-			await waitForConfettiToEnd();
-		}
+		// if (confettiParticles.length > 0) {
+		// 	await waitForConfettiToEnd();
+		// }
 
 		if (requestId !== latestRequestId) return;
 
@@ -192,6 +184,21 @@
 		}
 	}
 
+	function addFakeCall() {
+		const randomLng = -180 + Math.random() * 360;
+		const randomLat = -90 + Math.random() * 180;
+		const next = new Float32Array(data.coords.length + 2);
+		next.set(data.coords);
+		next[data.coords.length] = randomLng;
+		next[data.coords.length + 1] = randomLat;
+
+		data = {
+			...data,
+			coords: next,
+			count: data.count + 1
+		};
+	}
+
 	onMount(async () => {
 		if (map) return; // initialize map only once
 		loading.set(true);
@@ -214,23 +221,10 @@
 
 		map.on('load', async () => {
 			isMapLoaded = true;
+
+			// for debugging
 			(window as any).map = map;
-
-			// Dev function to trigger fake call
-			(window as any).addFakeCall = () => {
-				const randomLng = -180 + Math.random() * 360;
-				const randomLat = -90 + Math.random() * 180;
-				const next = new Float32Array(data.coords.length + 2);
-				next.set(data.coords);
-				next[data.coords.length] = randomLng;
-				next[data.coords.length + 1] = randomLat;
-
-				data = {
-					...data,
-					coords: next,
-					count: data.count + 1
-				};
-			};
+			(window as any).addFakeCall = addFakeCall;
 
 			map.addSource('calls', {
 				type: 'geojson',
@@ -302,6 +296,10 @@
 			confettiCanvas.height = mapContainer.offsetHeight;
 			mapContainer.appendChild(confettiCanvas);
 
+			// Cache and warm up 2D context
+			confettiCtx = confettiCanvas.getContext('2d');
+			confettiCtx?.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
 			// Listen to map resize to update canvas size
 			map.on('resize', () => {
 				if (confettiCanvas) {
@@ -341,14 +339,29 @@
 		// map.on('move', () => console.log(map.getCenter(), map.getZoom()));
 	});
 
+	function resetMap() {
+		confettiParticles.length = 0;
+		if (animationFrameId !== null) {
+			cancelAnimationFrame(animationFrameId);
+			animationFrameId = null;
+		}
+		if (confettiCanvas && confettiCtx) {
+			confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+		}
+		if (map?.getLayer('boundaries-fill')) {
+			map.setPaintProperty('boundaries-fill', 'fill-color', 'transparent');
+		}
+	}
+
 	$effect(() => {
 		const coords = data.coords;
 		const currentCount = coords.length / 2;
 		if (currentCount === 0) return; // error state
 
-		// Detect new calls and trigger confetti
 		const newCalls = currentCount - previousFeaturesCount;
-		if (newCalls > 0 && previousFeaturesCount > 0 && map) {
+		if (newCalls < 0) {
+			resetMap();
+		} else if (newCalls > 0 && previousFeaturesCount > 0 && map) {
 			const MAX_CONFETTI_BURSTS = 10;
 			const startIdx = Math.max(previousFeaturesCount, currentCount - MAX_CONFETTI_BURSTS);
 			for (let i = startIdx; i < currentCount; i++) {
@@ -386,6 +399,7 @@
 <svelte:window
 	onkeypress={(e) => {
 		if (e.key === 'r') refresh();
+		else if (e.key === '~') addFakeCall();
 	}}
 />
 
