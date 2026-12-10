@@ -210,8 +210,8 @@
 			projection: {
 				name: 'mercator' // 2d
 			},
-			center: [-7, 40],
-			zoom: 1.7
+			center: [-4.3, 29],
+			zoom: 2
 		});
 
 		let boundariesPromise: Promise<{
@@ -335,8 +335,6 @@
 
 			loading.set(false);
 		});
-
-		// map.on('move', () => console.log(map.getCenter(), map.getZoom()));
 	});
 
 	function resetMap() {
@@ -400,6 +398,11 @@
 	onkeypress={(e) => {
 		if (e.key === 'r') refresh();
 		else if (e.key === '~') addFakeCall();
+		else if (e.key === '@') {
+			const { lng, lat } = map.getCenter();
+			const zoom = map.getZoom();
+			alert(`${lng}, ${lat}, ${zoom}`);
+		}
 	}}
 />
 
