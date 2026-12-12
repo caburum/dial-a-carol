@@ -1,7 +1,7 @@
-import { authenticate } from '$lib/auth.server';
-import { json, error } from '@sveltejs/kit';
+import { authenticate } from '#lib/auth.server.ts';
+import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { db, type Call, type CallDoc } from '$lib/db.server';
+import { db, type Call, type CallDoc } from '#lib/db.server.ts';
 
 export type State = {
 	calls: CallDoc[];
@@ -15,7 +15,7 @@ export const POST: RequestHandler = async ({ request }) => {
 
 	const calls = await db.collection<Call>('calls').find().sort({ _id: -1 }).toArray();
 
-	return json({
+	return Response.json({
 		calls: calls
 	});
 };

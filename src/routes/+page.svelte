@@ -1,19 +1,18 @@
 <script lang="ts">
 	import mapboxgl, { type Map, type GeoJSONSource } from 'mapbox-gl';
-	import { PUBLIC_MAPBOX_ACCESS_TOKEN } from '$env/static/public';
+	import { PUBLIC_MAPBOX_ACCESS_TOKEN } from '$app/env/public';
 	import 'mapbox-gl/dist/mapbox-gl.css';
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import type { PageData } from './$types';
-	import { invalidateAll } from '$app/navigation';
-	import { page } from '$app/stores';
-	import { loading } from '$lib/form';
-	import LoadingRing from '$lib/LoadingRing.svelte';
+	import { refreshAll } from '$app/navigation';
+	import { loading } from '#lib/form.ts';
+	import LoadingRing from '#lib/LoadingRing.svelte';
 	import { booleanPointInPolygon } from '@turf/turf';
 	import type { Feature, MultiPolygon, Polygon } from 'geojson';
-	import { updated } from '$app/stores';
+	import { updated } from '$app/state';
 	import IconButton from '@smui/icon-button';
-	import { isOnline } from '$lib/stores';
-	import boundariesUrl from '$lib/boundaries.geojson?url';
+	import { isOnline } from '#lib/stores.ts';
+	import boundariesUrl from '#lib/boundaries.geojson?url';
 
 	let { data }: { data: PageData } = $props();
 
@@ -418,9 +417,9 @@
 
 	const refresh = () => {
 		if (!$isOnline) return; // will throw an error
-		if ($updated) location.reload();
+		if (updated.current) location.reload();
 		loading.set(true);
-		invalidateAll().finally(() => {
+		refreshAll().finally(() => {
 			loading.set(false);
 		});
 	};
@@ -451,18 +450,25 @@
 
 <div class="buttons">
 	{#if !$isOnline}
-		<IconButton class="material-icons" aria-label="Offline" title="Offline">cloud_off</IconButton>
+		<IconButton class="material-icons" aria-label="Offline" title="Offline" focusRing={false}>cloud_off</IconButton>
 	{/if}
-	{#if $updated}
-		<IconButton class="material-icons" aria-label="Update available" title="Update available"
-			>browser_updated</IconButton
-		>
+
+	{#if updated.current}
+		<IconButton class="material-icons" aria-label="Update available" title="Update available" focusRing={false}>
+			browser_updated
+		</IconButton>
 	{/if}
 	<LoadingRing loading={$loading} />
 	{#if streamIcon}
-		<IconButton style="opacity: 0.5" class="material-icons" aria-label="Streaming calls" title="Streaming calls"
-			>{streamIcon}</IconButton
+		<IconButton
+			style="opacity: 0.5"
+			class="material-icons"
+			aria-label="Streaming calls"
+			title="Streaming calls"
+			focusRing={false}
 		>
+			{streamIcon}
+		</IconButton>
 	{/if}
 	<h1>{data.count.toLocaleString()} call{data.count == 1 ? '' : 's'}</h1>
 </div>

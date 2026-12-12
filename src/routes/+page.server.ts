@@ -1,7 +1,7 @@
 import type { PageServerLoad } from './$types';
-// import { db, type Call } from '$lib/db.server';
-import { ISR_SECRET } from '$env/static/private';
-import { getCalls } from '$lib/spreadsheet';
+// import { db, type Call } from '#lib/db.server.ts';
+import { ISR_SECRET } from '$app/env/private';
+import { getCalls } from '#lib/spreadsheet.ts';
 
 const CACHE_SECONDS = 60;
 

@@ -1,7 +1,7 @@
 import type { RequestHandler } from './$types';
-import { ISR_SECRET } from '$env/static/private';
-import { geocode } from '$lib/geocoding.server';
-import { db, type Call } from '$lib/db.server';
+import { ISR_SECRET } from '$app/env/private';
+import { geocode } from '#lib/geocoding.server.ts';
+import { db, type Call } from '#lib/db.server.ts';
 
 export const GET: RequestHandler = async ({ url }) => {
 	const secret = url.searchParams.get('secret');

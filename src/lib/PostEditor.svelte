@@ -3,8 +3,8 @@
 	import * as C from '@smui/card';
 	import * as D from '@smui/dialog';
 	import Textfield from '@smui/textfield';
-	import { autoGrowHeight } from '$lib/actions';
-	import { editingForm, loading } from '$lib/form';
+	import { autoGrowHeight } from '#lib/actions.ts';
+	import { editingForm, loading } from '#lib/form.ts';
 	import type { ActionData } from '../routes/(navbar)/admin/$types';
 	import PhoneInput from './PhoneInput.svelte';
 	import type { CountryCode, DetailedValue, E164Number } from 'svelte-tel-input/types';

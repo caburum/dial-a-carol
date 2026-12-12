@@ -1,45 +1,43 @@
 @use 'sass:color';
+@use 'sass:string';
 
-@use '@material/theme/color-palette';
+@use '@smui/common/theme/color-palette';
 
-@use '@material/theme/index' as theme with (
-	$primary: #4390A4,
+@use '@smui/common/theme/index' as theme with (
+	$primary: #4390a4,
 	$secondary: color.scale(#676778, $whiteness: -10%),
 	$surface: #181818,
 	$background: #000,
 	$error: color-palette.$red-700
 );
 
-@use '@material/typography/index' as typography with (
-	$font-family: unquote('DM Sans, sans-serif')
+@use '@smui/common/typography/index' as typography with (
+	$font-family: string.unquote('DM Sans, sans-serif')
 );
-:root {
-	--mdc-typography-font-family: #{typography.$font-family};
-}
 
 html,
 body {
-  background-color: #000;
-  color: theme.$on-surface;
+	background-color: #000;
+	color: theme.$on-surface;
 	@include typography.typography('body1');
 }
 
 a {
-  color: #40b3ff;
+	color: #40b3ff;
 }
 a:visited {
-  color: color.scale(#40b3ff, $lightness: -35%);
+	color: color.scale(#40b3ff, $lightness: -35%);
 }
 
 small {
-  font-size: 0.9em;
+	font-size: 0.9em;
 }
 
 big {
-  font-size: 1.1em;
+	font-size: 1.1em;
 }
 
 b,
 strong {
-  font-weight: bold;
+	font-weight: bold;
 }

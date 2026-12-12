@@ -1,5 +1,5 @@
 import { parse } from 'web-csv-toolbox';
-import { CSV_SOURCE_URL } from '$env/static/private';
+import { CSV_SOURCE_URL } from '$app/env/private';
 
 export const getCalls = async () => {
 	const res = await fetch(CSV_SOURCE_URL);

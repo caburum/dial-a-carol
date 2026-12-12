@@ -149,10 +149,10 @@
 							handleSelect(country.iso2);
 						}}
 					>
-						<Text
-							><span class="flag flag-{country.iso2.toLowerCase()}"></span>
-							{country.name} (+{country.dialCode})</Text
-						>
+						<Text>
+							<span class="flag flag-{country.iso2.toLowerCase()}"></span>
+							{country.name} (+{country.dialCode})
+						</Text>
 					</Item>
 				{/each}
 			</List>
@@ -177,8 +177,10 @@
 				'mdc-floating-label': true,
 				'mdc-floating-label--float-above': value // todo: make better with focus styling
 			})}
-			style="">Enter number</span
+			style=""
 		>
+			Enter number
+		</span>
 		<TelInput
 			bind:country={selectedCountry}
 			bind:detailedValue

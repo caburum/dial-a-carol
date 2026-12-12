@@ -1,6 +1,6 @@
-import type { HandleClientError } from '@sveltejs/kit';
+import type { HandleClientError } from '@sveltejs/kit/hooks';
 
-export const handleError: HandleClientError = async ({ error, event, status, message }) => {
+export const handleError: HandleClientError = async ({ error, event, kind }) => {
 	console.error('handleError', error);
-	fetch('/api/error', { method: 'POST', body: JSON.stringify({ error, event, status, message }) });
+	fetch('/api/error', { method: 'POST', body: JSON.stringify({ error, event, kind }) });
 };

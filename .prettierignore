@@ -2,3 +2,9 @@
 package-lock.json
 pnpm-lock.yaml
 yarn.lock
+
+# machine-generated data
+geojson/*.json
+src/lib/boundaries.geojson
+src/lib/geocoding/*.json
+static/smui.css

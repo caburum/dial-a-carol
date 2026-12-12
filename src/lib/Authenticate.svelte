@@ -2,9 +2,8 @@
 	import Button, { Label } from '@smui/button';
 	import * as D from '@smui/dialog';
 	import Textfield from '@smui/textfield';
-	import { enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
-	import type { SubmitFunction } from '../routes/$types';
+	import { enhance, type SubmitFunction } from '$app/forms';
+	import { refreshAll } from '$app/navigation';
 	import { initialAuthPassword, reAuthenticateCallback } from './auth';
 
 	interface Props {
@@ -20,12 +19,13 @@
 		return async ({ result }) => {
 			if ((result.type === 'success' || result.type === 'failure') && result.data && 'authenticated' in result.data) {
 				message = result.data?.message;
+				if (message && typeof message !== 'string') message = JSON.stringify(message);
 				if (result.data?.authenticated) {
 					if (typeof password !== 'string') return;
 					else if (!$initialAuthPassword) {
 						// used in +layout to gate entry
 						$initialAuthPassword = password;
-						invalidateAll();
+						refreshAll();
 					} else if ($reAuthenticateCallback !== undefined) {
 						// used in dialog to confirm
 						$reAuthenticateCallback(password);

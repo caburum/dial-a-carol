@@ -1,7 +1,6 @@
-import { applyAction, deserialize } from '$app/forms';
-import { invalidateAll } from '$app/navigation';
-import { initialAuthPassword, requireAuth } from '$lib/auth';
-import type { ActionResult } from '@sveltejs/kit';
+import { applyAction, deserialize, type ActionResult } from '$app/forms';
+import { refreshAll } from '$app/navigation';
+import { initialAuthPassword, requireAuth } from '#lib/auth.ts';
 import { get, writable, type Writable } from 'svelte/store';
 
 export const loading = writable(false);
@@ -44,7 +43,8 @@ export async function handleSubmit(event: Event & { currentTarget: EventTarget &
 			data: {
 				message: `${response.status} ${response.statusText}: ${await response.clone().text()}` as any,
 				action: formElement.action.split('?/')[1] as any
-			}
+			},
+			location: formElement.action
 		});
 		loading.set(false);
 		return;
@@ -55,7 +55,7 @@ export async function handleSubmit(event: Event & { currentTarget: EventTarget &
 	if (result.type === 'success') {
 		HTMLFormElement.prototype.reset.call(formElement);
 		// rerun all `load` functions, following the successful update
-		await invalidateAll();
+		await refreshAll();
 	}
 
 	applyAction(result);

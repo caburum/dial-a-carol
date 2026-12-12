@@ -12,6 +12,7 @@ bearer_scheme = HTTPBearer(auto_error=True)
 app.add_middleware(
 	CORSMiddleware,
 	allow_origins=(
+		"http://localhost:4173",
 		"http://localhost:5173",
 		"https://dial-a-carol.caburum.is-a.dev",
 	),
