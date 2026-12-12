@@ -173,7 +173,7 @@
 			}
 		}
 
-		console.log(`finished checking occupied boundaries in ${performance.now() - start}ms`, occupiedBoundaries);
+		console.log(`checked occupied boundaries in ${(performance.now() - start).toFixed(2)}ms`);
 		if (map.getLayer('boundaries-fill')) {
 			map.setPaintProperty(
 				'boundaries-fill',
@@ -376,7 +376,6 @@
 		console.debug('feature count changed, updating map source...');
 		map?.getSource<GeoJSONSource>('calls')?.setData(coordsToGeoJSON(coords));
 
-		console.debug('checking occupied boundaries...');
 		untrack(() => updateOccupiedBoundaries());
 	});
 
@@ -396,7 +395,7 @@
 			if (event.data) {
 				const [lat, lng] = (event.data as string).split(',').map(Number);
 				if (!isNaN(lat) && !isNaN(lng)) addCall(lng, lat); // not coordinate order
-				streamIcon = streamIcon === 'bolt' ? 'bolt_boost' : 'bolt';
+				streamIcon = streamIcon === 'bolt' ? 'electric_bolt' : 'bolt';
 			}
 		};
 
@@ -444,6 +443,11 @@
 <div class="mapContainer" bind:this={mapContainer}></div>
 
 <div class="buttons">
+	{#if streamIcon}
+		<IconButton style="opacity: 0.5" class="material-icons" aria-label="Streaming calls" title="Streaming calls"
+			>{streamIcon}</IconButton
+		>
+	{/if}
 	{#if !$isOnline}
 		<IconButton class="material-icons" aria-label="Offline" title="Offline">cloud_off</IconButton>
 	{/if}
@@ -451,9 +455,6 @@
 		<IconButton class="material-icons" aria-label="Update available" title="Update available"
 			>browser_updated</IconButton
 		>
-	{/if}
-	{#if streamIcon}
-		<IconButton class="material-icons" aria-label="Streaming calls" title="Streaming calls">{streamIcon}</IconButton>
 	{/if}
 	<LoadingRing loading={$loading} />
 	<h1>{data.count.toLocaleString()} calls</h1>
