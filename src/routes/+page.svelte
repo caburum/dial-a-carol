@@ -229,7 +229,7 @@
 
 			// for debugging
 			(window as any).map = map;
-			(window as any).addFakeCall = addFakeCall;
+			(window as any).addCall = addCall;
 
 			map.addSource('calls', {
 				type: 'geojson',
@@ -394,8 +394,8 @@
 		es.onmessage = (event) => {
 			console.log(event);
 			if (event.data) {
-				const [lat, lon] = (event.data as string).split(',').map(Number);
-				if (!isNaN(lat) && !isNaN(lon)) addCall(lat, lon);
+				const [lat, lng] = (event.data as string).split(',').map(Number);
+				if (!isNaN(lat) && !isNaN(lng)) addCall(lng, lat); // not coordinate order
 				streamIcon = streamIcon === 'bolt' ? 'bolt_boost' : 'bolt';
 			}
 		};
