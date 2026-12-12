@@ -32,15 +32,15 @@ subscribers: Set[asyncio.Queue] = set()
 async def receive_webhook(request: Request):
 	"""Receives an incoming webhook and broadcasts it to all connected SSE clients."""
 
-	text = None
 	try:
 		text = (await request.body()).decode("utf-8")
-		if text.count(",") != 1: raise Exception() # comma-separated coords
 	except:
 		raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST)
+	
+	id = request.query_params.get("id", "")
 
 	for queue in list(subscribers):
-		await queue.put(text)
+		await queue.put((text, id))
 
 	return Response(status_code=status.HTTP_202_ACCEPTED)
 
@@ -51,8 +51,8 @@ async def event_stream(request: Request, queue: asyncio.Queue):
 
 			try:
 				# Wait up to 15s for a webhook; send a heartbeat comment if idle
-				data = await asyncio.wait_for(queue.get(), timeout=15.0)
-				yield f"data: {data}\n\n"
+				data, id = await asyncio.wait_for(queue.get(), timeout=15.0)
+				yield f"id: {id}\ndata: {data}\n\n"
 			except asyncio.TimeoutError:
 				# Keeps the HTTP connection alive through proxies/tunnels
 				yield ": keep-alive\n\n"

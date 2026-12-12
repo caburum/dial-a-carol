@@ -395,11 +395,13 @@
 
 		es.onmessage = (event) => {
 			console.log(event);
-			if (event.data) {
-				const [lat, lng] = (event.data as string).split(',').map(Number);
-				if (!isNaN(lat) && !isNaN(lng)) addCall(lng, lat); // not coordinate order
-				streamIcon = streamIcon === 'bolt' ? 'electric_bolt' : 'bolt';
+			const [lat, lng] = (event.data as string).split(',').map(Number);
+			if (!isNaN(lat) && !isNaN(lng)) {
+				addCall(lng, lat); // note coordinate order
+			} else {
+				data = { ...data, count: data.count + 1 }; // location unknown
 			}
+			streamIcon = streamIcon === 'bolt' ? 'electric_bolt' : 'bolt';
 		};
 
 		es.onerror = () => {
@@ -448,11 +450,6 @@
 <div class="mapContainer" bind:this={mapContainer}></div>
 
 <div class="buttons">
-	{#if streamIcon}
-		<IconButton style="opacity: 0.5" class="material-icons" aria-label="Streaming calls" title="Streaming calls"
-			>{streamIcon}</IconButton
-		>
-	{/if}
 	{#if !$isOnline}
 		<IconButton class="material-icons" aria-label="Offline" title="Offline">cloud_off</IconButton>
 	{/if}
@@ -462,7 +459,12 @@
 		>
 	{/if}
 	<LoadingRing loading={$loading} />
-	<h1>{data.count.toLocaleString()} calls</h1>
+	{#if streamIcon}
+		<IconButton style="opacity: 0.5" class="material-icons" aria-label="Streaming calls" title="Streaming calls"
+			>{streamIcon}</IconButton
+		>
+	{/if}
+	<h1>{data.count.toLocaleString()} call{data.count == 1 ? '' : 's'}</h1>
 </div>
 
 <style>
