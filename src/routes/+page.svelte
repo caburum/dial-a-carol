@@ -380,8 +380,8 @@
 	});
 
 	let streamIcon: string | null = $state(null);
-	$effect(() => {
-		const streamKey = $page.url.searchParams.get('stream');
+	onMount(() => {
+		const streamKey = new URLSearchParams(window.location.search).get('stream');
 		if (!streamKey) {
 			streamIcon = null;
 			return;
