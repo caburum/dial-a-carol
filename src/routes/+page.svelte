@@ -380,21 +380,28 @@
 		untrack(() => updateOccupiedBoundaries());
 	});
 
+	let streamIcon: string | null = $state(null);
 	$effect(() => {
 		const streamKey = $page.url.searchParams.get('stream');
 		if (!streamKey) return;
 
 		const es = new EventSource(`http://localhost:8000/call-stream?key=${streamKey}`);
 
+		es.onopen = () => {
+			streamIcon = 'bolt';
+		};
+
 		es.onmessage = (event) => {
 			console.log(event);
 			if (event.data) {
 				const [lat, lon] = (event.data as string).split(',').map(Number);
 				if (!isNaN(lat) && !isNaN(lon)) addCall(lat, lon);
+				streamIcon = streamIcon === 'bolt' ? 'bolt_boost' : 'bolt';
 			}
 		};
 
 		es.onerror = () => {
+			streamIcon = null;
 			es.close();
 			// todo: handle? based on what reasons
 			console.log(es);
@@ -444,6 +451,9 @@
 		<IconButton class="material-icons" aria-label="Update available" title="Update available"
 			>browser_updated</IconButton
 		>
+	{/if}
+	{#if streamIcon}
+		<IconButton class="material-icons" aria-label="Streaming calls" title="Streaming calls">{streamIcon}</IconButton>
 	{/if}
 	<LoadingRing loading={$loading} />
 	<h1>{data.count.toLocaleString()} calls</h1>

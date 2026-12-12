@@ -3,6 +3,8 @@ import type { PageServerLoad } from './$types';
 import { ISR_SECRET } from '$env/static/private';
 import { getCalls } from '$lib/spreadsheet';
 
+const CACHE_SECONDS = 60;
+
 export const load = (async ({ setHeaders }) => {
 	// const collection = db.collection<Call>('calls');
 	// const calls = await collection.find().toArray();
@@ -38,7 +40,7 @@ export const load = (async ({ setHeaders }) => {
 		}
 
 		setHeaders({
-			'Cache-Control': 'public, max-age=120'
+			'Cache-Control': `public, max-age=${CACHE_SECONDS}`
 		});
 
 		return {
@@ -56,7 +58,7 @@ export const load = (async ({ setHeaders }) => {
 
 export const config = {
 	isr: {
-		expiration: 60,
+		expiration: CACHE_SECONDS,
 		bypassToken: ISR_SECRET
 	}
 };
