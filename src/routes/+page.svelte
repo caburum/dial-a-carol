@@ -382,7 +382,10 @@
 	let streamIcon: string | null = $state(null);
 	$effect(() => {
 		const streamKey = $page.url.searchParams.get('stream');
-		if (!streamKey) return;
+		if (!streamKey) {
+			streamIcon = null;
+			return;
+		}
 
 		const es = new EventSource(`http://localhost:8000/call-stream?key=${streamKey}`);
 
@@ -401,12 +404,14 @@
 
 		es.onerror = () => {
 			streamIcon = null;
-			es.close();
-			// todo: handle? based on what reasons
+			// do NOT call es.close(), let browser retry automatically as long as server returns non-fatal status
 			console.log(es);
 		};
 
-		return () => es.close();
+		return () => {
+			es.close();
+			streamIcon = null;
+		};
 	});
 
 	const refresh = () => {
