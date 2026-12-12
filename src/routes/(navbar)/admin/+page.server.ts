@@ -1,8 +1,8 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions } from './$types';
-import { authenticate } from '$lib/auth.server';
-import { geocode } from '$lib/geocoding.server';
-import { db, logCall } from '$lib/db.server';
+import { authenticate } from '#lib/auth.server.ts';
+import { geocode } from '#lib/geocoding.server.ts';
+import { db, logCall } from '#lib/db.server.ts';
 import { ObjectId } from 'mongodb';
 
 export const actions = {

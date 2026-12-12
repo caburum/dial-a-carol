@@ -2,21 +2,23 @@
 	import Dialog from '@smui/dialog';
 	import IconButton from '@smui/icon-button';
 	import TopAppBar, * as TAB from '@smui/top-app-bar';
-	import { invalidateAll } from '$app/navigation';
-	import '$lib/app.scss';
-	import { initialAuthPassword, reAuthenticateCallback } from '$lib/auth';
-	import Authenticate from '$lib/Authenticate.svelte';
-	import { loading } from '$lib/form';
-	import LoadingRing from '$lib/LoadingRing.svelte';
+	import { refreshAll } from '$app/navigation';
+	import '#lib/app.scss';
+	import { initialAuthPassword, reAuthenticateCallback } from '#lib/auth.ts';
+	import Authenticate from '#lib/Authenticate.svelte';
+	import { loading } from '#lib/form.ts';
+	import LoadingRing from '#lib/LoadingRing.svelte';
 
 	interface Props {
 		children?: import('svelte').Snippet;
 	}
 
 	let { children }: Props = $props();
+
+	let topAppBar: TopAppBar | undefined = $state();
 </script>
 
-<TopAppBar variant="static" style="position: sticky; top: 0;">
+<TopAppBar bind:this={topAppBar} variant="fixed">
 	<TAB.Row>
 		<TAB.Section>
 			<TAB.Title>Dial-A-Carol</TAB.Title>
@@ -29,38 +31,48 @@
 				title="View map"
 				onclick={() => {
 					open('/', '_blank');
-				}}>map</IconButton
+				}}
 			>
+				map
+			</IconButton>
 			<IconButton
 				class="material-icons"
 				aria-label="Logout"
 				title="Logout"
 				onclick={() => {
 					$initialAuthPassword = undefined;
-				}}>logout</IconButton
+				}}
 			>
+				logout
+			</IconButton>
 			<IconButton
 				class="material-icons"
 				aria-label="Refresh"
 				title="Refresh"
 				onclick={() => {
 					loading.set(true);
-					invalidateAll().finally(() => {
+					refreshAll().finally(() => {
 						loading.set(false);
 					});
-				}}>refresh</IconButton
+				}}
 			>
+				refresh
+			</IconButton>
 		</TAB.Section>
 	</TAB.Row>
 </TopAppBar>
 
-<main style="max-width: 90%; margin: 0 auto;" class:center={!$initialAuthPassword}>
+<TAB.AutoAdjust
+	{topAppBar}
+	style="max-width: 90%; margin: 0 auto;"
+	class={!$initialAuthPassword ? 'center' : undefined}
+>
 	{#if $initialAuthPassword}
 		{@render children?.()}
 	{:else}
 		<Authenticate />
 	{/if}
-</main>
+</TAB.AutoAdjust>
 
 <Dialog
 	open={$reAuthenticateCallback !== undefined}
@@ -76,16 +88,15 @@
 </Dialog>
 
 <style lang="scss">
-	@use '@material/top-app-bar/_variables' as top-app-bar;
-
 	:global(main form > .mdc-dialog__title::before) {
 		// quick fix to make the auth form centered since it's not in a dialog
 		height: 0;
 	}
 
-	.center {
+	:global(main.center) {
+		box-sizing: border-box;
 		display: grid;
-		height: calc(100% - top-app-bar.$row-height);
+		height: 100%;
 		place-content: center;
 	}
 </style>

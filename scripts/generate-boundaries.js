@@ -3,7 +3,7 @@ import mapshaper from 'mapshaper';
 
 const sources = [
 	{ group: 'state', file: 'us_states.geojson', nameKey: 'STATE_NAME' }, // https://docs.mapbox.com/mapbox-gl-js/assets/us_states.geojson
-	{ group: 'country', file: 'world.geojson', nameKey: 'NAME' } // https://exploratory.io/map
+	{ group: 'country', file: 'ne_10m_admin_0_countries.shp', nameKey: 'NAME' } // https://www.naturalearthdata.com/downloads/10m-cultural-vectors/ (include .prj and .dbf)
 ];
 
 function getBbox(geometry) {
@@ -31,31 +31,23 @@ function getBbox(geometry) {
 	return minX === Infinity ? undefined : [minX, minY, maxX, maxY];
 }
 
-const rawFeatures = [];
+const inputCommands = sources
+	.map(({ group, file, nameKey }) => {
+		const cmds = [`-i ./geojson/${file}`, `-each "name = ${nameKey}"`];
 
-for (const { file, nameKey } of sources) {
-	const data = JSON.parse(await fs.readFile(`./geojson/${file}`, 'utf8'));
+		if (group === 'country') {
+			cmds.push(`-filter "name !== 'United States' && name !== 'Antarctica' && name !== 'United States of America'"`);
+		}
 
-	for (const feature of data.features) {
-		const name = feature.properties?.[nameKey];
-		if (name === 'United States') continue;
+		cmds.push('-filter-fields name');
+		return cmds.join(' ');
+	})
+	.join(' ');
 
-		rawFeatures.push({
-			type: 'Feature',
-			geometry: feature.geometry,
-			properties: { name }
-		});
-	}
-}
-
+// todo: use topojson and convert to geojson client-side, also will increase quality
+// todo: deliver static json assets from cdn
 const output = await mapshaper.applyCommands(
-	'-i input.geojson -simplify 66% keep-shapes -o precision=0.001 format=geojson output.geojson',
-	{
-		'input.geojson': JSON.stringify({
-			type: 'FeatureCollection',
-			features: rawFeatures
-		})
-	}
+	`${inputCommands} -merge-layers target=* -filter-islands min-area=100km2 -simplify dp 2% keep-shapes -o precision=0.01 format=geojson output.geojson`
 );
 
 const simplified = JSON.parse(output['output.geojson'].toString('utf8'));

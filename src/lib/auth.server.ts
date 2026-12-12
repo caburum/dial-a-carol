@@ -1,6 +1,6 @@
 import type { AuthRes } from './auth';
 import { createClient } from '@vercel/edge-config';
-import { EDGE_CONFIG } from '$env/static/private';
+import { EDGE_CONFIG } from '$app/env/private';
 
 // todo: better auth?
 // this needs to be secure enough that random people on the internet can't use it

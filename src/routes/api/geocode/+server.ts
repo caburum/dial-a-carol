@@ -1,5 +1,5 @@
-import { geocode } from '$lib/geocoding.server';
-import { json, error } from '@sveltejs/kit';
+import { geocode } from '#lib/geocoding.server.ts';
+import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 
 // todo: move to page action? only for testing
@@ -16,7 +16,7 @@ export const POST: RequestHandler = async ({ request }) => {
 
 	try {
 		const location = await geocode(countryCode, phone);
-		return json({ location });
+		return Response.json({ location });
 	} catch (e: any) {
 		return error(400, e.message);
 	}

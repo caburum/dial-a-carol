@@ -3,9 +3,9 @@
 	import Card, * as C from '@smui/card';
 	import Dialog from '@smui/dialog';
 	import LayoutGrid, { Cell } from '@smui/layout-grid';
-	import { handleSubmit, loading, editingForm } from '$lib/form';
+	import { handleSubmit, loading, editingForm } from '#lib/form.ts';
 	import type { PageData, ActionData } from './$types';
-	import PostEditor from '$lib/PostEditor.svelte';
+	import PostEditor from '#lib/PostEditor.svelte';
 
 	interface Props {
 		data: PageData;

@@ -1,6 +1,6 @@
 import { MongoClient, type Db, type WithId } from 'mongodb';
-import { building } from '$app/environment';
-import { MONGO_URL } from '$env/static/private';
+import { building } from '$app/env';
+import { MONGO_URL } from '$app/env/private';
 import type { GeocodeData } from './geocoding.server';
 
 let client: MongoClient;

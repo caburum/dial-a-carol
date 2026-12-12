@@ -1,4 +1,4 @@
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import { writable, type Writable } from 'svelte/store';
 
 export interface AuthRes extends Record<string, unknown> {
@@ -11,6 +11,7 @@ export interface AuthRes extends Record<string, unknown> {
 export const initialAuthPassword: Writable<string | undefined> = writable(
 	(browser && atob(sessionStorage.getItem('password') || '')) || undefined
 );
+
 initialAuthPassword.subscribe((password) => browser && sessionStorage.setItem('password', btoa(password || '')));
 
 // only dialog should read

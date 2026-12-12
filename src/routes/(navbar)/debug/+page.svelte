@@ -1,12 +1,4 @@
 <script lang="ts">
-	import type { PageData } from '../$types';
-
-	interface Props {
-		data: PageData;
-	}
-
-	let { data }: Props = $props();
-
 	let countryCode = $state(1);
 	let phone = $state('');
 	let location = $state('');
@@ -15,9 +7,7 @@
 		const res = await fetch('/api/geocode', {
 			method: 'POST',
 			body: new URLSearchParams({ countryCode: countryCode.toString(), phone }).toString(),
-			headers: {
-				'content-type': 'application/x-www-form-urlencoded'
-			}
+			headers: { 'content-type': 'application/x-www-form-urlencoded' }
 		});
 		const data = await res.json();
 		if (!res.ok) {

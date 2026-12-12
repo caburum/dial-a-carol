@@ -1,8 +1,8 @@
-import { initialAuthPassword, type AuthRes } from '$lib/auth';
+import { initialAuthPassword, type AuthRes } from '#lib/auth.ts';
 import { get } from 'svelte/store';
 import type { PageLoad } from './$types';
 import type { State } from '../../api/state/+server';
-import type { CallDoc } from '$lib/db.server';
+import type { CallDoc } from '#lib/db.server.ts';
 
 export const load = (async ({ fetch }) => {
 	const password = get(initialAuthPassword);
