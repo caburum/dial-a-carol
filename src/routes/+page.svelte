@@ -5,6 +5,7 @@
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import type { PageData } from './$types';
 	import { invalidateAll } from '$app/navigation';
+	import { page } from '$app/stores';
 	import { loading } from '$lib/form';
 	import LoadingRing from '$lib/LoadingRing.svelte';
 	import { booleanPointInPolygon } from '@turf/turf';
@@ -184,19 +185,23 @@
 		}
 	}
 
-	function addFakeCall() {
-		const randomLng = -180 + Math.random() * 360;
-		const randomLat = -90 + Math.random() * 180;
+	function addCall(lng: number, lat: number) {
 		const next = new Float32Array(data.coords.length + 2);
 		next.set(data.coords);
-		next[data.coords.length] = randomLng;
-		next[data.coords.length + 1] = randomLat;
+		next[data.coords.length] = lng;
+		next[data.coords.length + 1] = lat;
 
 		data = {
 			...data,
 			coords: next,
 			count: data.count + 1
 		};
+	}
+
+	function addFakeCall() {
+		const randomLng = -180 + Math.random() * 360;
+		const randomLat = -90 + Math.random() * 180;
+		addCall(randomLng, randomLat);
 	}
 
 	onMount(async () => {
@@ -373,6 +378,29 @@
 
 		console.debug('checking occupied boundaries...');
 		untrack(() => updateOccupiedBoundaries());
+	});
+
+	$effect(() => {
+		const streamKey = $page.url.searchParams.get('stream');
+		if (!streamKey) return;
+
+		const es = new EventSource(`http://localhost:8000/call-stream?key=${streamKey}`);
+
+		es.onmessage = (event) => {
+			console.log(event);
+			if (event.data) {
+				const [lat, lon] = (event.data as string).split(',').map(Number);
+				if (!isNaN(lat) && !isNaN(lon)) addCall(lat, lon);
+			}
+		};
+
+		es.onerror = () => {
+			es.close();
+			// todo: handle? based on what reasons
+			console.log(es);
+		};
+
+		return () => es.close();
 	});
 
 	const refresh = () => {
