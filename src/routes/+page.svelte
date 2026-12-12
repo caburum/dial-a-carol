@@ -385,7 +385,7 @@
 	};
 
 	onMount(() => {
-		const interval = setInterval(refresh, 2 * 60000);
+		const interval = setInterval(refresh, 60_100);
 		return () => clearInterval(interval);
 	});
 

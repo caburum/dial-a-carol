@@ -56,7 +56,7 @@ export const load = (async ({ setHeaders }) => {
 
 export const config = {
 	isr: {
-		expiration: 120,
+		expiration: 60,
 		bypassToken: ISR_SECRET
 	}
 };
