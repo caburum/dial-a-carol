@@ -1,18 +1,19 @@
 <script lang="ts">
-	import mapboxgl, { type Map, type GeoJSONSource } from 'mapbox-gl';
-	import { PUBLIC_MAPBOX_ACCESS_TOKEN } from '$app/env/public';
+	import type { Feature, MultiPolygon, Polygon } from 'geojson';
+	import mapboxgl, { type Map, type GeoJSONSource } from 'mapbox-gl'; // todo: serve from cdn
 	import 'mapbox-gl/dist/mapbox-gl.css';
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import type { PageData } from './$types';
-	import { refreshAll } from '$app/navigation';
-	import { loading } from '#lib/form.ts';
-	import LoadingRing from '#lib/LoadingRing.svelte';
-	import { booleanPointInPolygon } from '@turf/turf';
-	import type { Feature, MultiPolygon, Polygon } from 'geojson';
-	import { updated } from '$app/state';
 	import IconButton from '@smui/icon-button';
-	import { isOnline } from '#lib/stores.ts';
+	import { booleanPointInPolygon } from '@turf/turf';
+	import { PUBLIC_MAPBOX_ACCESS_TOKEN } from '$app/env/public';
+	import { refreshAll } from '$app/navigation';
+	import { updated } from '$app/state';
 	import boundariesUrl from '#lib/boundaries.geojson?url';
+	import { Confetti } from '#lib/confetti.ts';
+	import { loading } from '#lib/form.ts';
+	import { isOnline } from '#lib/stores.ts';
+	import LoadingRing from '#lib/LoadingRing.svelte';
 
 	let { data }: { data: PageData } = $props();
 
@@ -21,17 +22,9 @@
 		isMapLoaded = $state(false),
 		boundaries: Feature<Polygon | MultiPolygon>[] = [],
 		previousFeaturesCount = 0,
-		confettiParticles: Array<{
-			x: number;
-			y: number;
-			vx: number;
-			vy: number;
-			life: number;
-			maxLife: number;
-		}> = [],
-		confettiCanvas: HTMLCanvasElement | null = null,
-		confettiCtx: CanvasRenderingContext2D | null = null,
-		animationFrameId: number | null = null;
+		confetti: Confetti;
+
+	// todo: separate calls counter & update from id'd streamed calls, so counter never decreases
 
 	function coordsToGeoJSON(coords: Float32Array) {
 		const count = coords.length / 2;
@@ -54,79 +47,6 @@
 		};
 	}
 
-	function triggerConfetti(coords: [number, number]) {
-		// Convert lng/lat to screen coordinates
-		const { x, y } = map.project(coords);
-		console.debug('triggering confetti at', coords, '->', x, y);
-
-		// Create confetti particles
-		const particleCount = 30;
-		for (let i = 0; i < particleCount; i++) {
-			const angle = (Math.PI * 2 * i) / particleCount;
-			const speed = 2 + Math.random() * 2;
-
-			confettiParticles.push({
-				x,
-				y,
-				vx: Math.cos(angle) * speed,
-				vy: Math.sin(angle) * speed - 0.5, // Upward bias
-				life: 180 + Math.random() * 100,
-				maxLife: 300
-			});
-		}
-
-		if (confettiCanvas && confettiParticles.length > 0 && animationFrameId == null) {
-			animationFrameId = requestAnimationFrame(animateConfetti);
-		}
-	}
-
-	function animateConfetti() {
-		if (!confettiCanvas || !confettiCtx) return;
-
-		// Clear canvas
-		confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
-
-		// Update and draw particles
-		for (let i = confettiParticles.length - 1; i >= 0; i--) {
-			const p = confettiParticles[i];
-			p.life -= 1;
-
-			if (p.life <= 0) {
-				confettiParticles.splice(i, 1);
-				continue;
-			}
-
-			// Apply gravity
-			p.vy += 0.1;
-			p.x += p.vx;
-			p.y += p.vy;
-
-			// Fade out
-			const alpha = p.life / p.maxLife;
-			confettiCtx.fillStyle = `rgba(255, 95, 5, ${alpha * 0.8})`;
-			confettiCtx.beginPath();
-			confettiCtx.arc(p.x, p.y, 4, 0, Math.PI * 2);
-			confettiCtx.fill();
-		}
-
-		if (confettiParticles.length > 0) {
-			animationFrameId = requestAnimationFrame(animateConfetti);
-		} else {
-			animationFrameId = null;
-		}
-	}
-
-	function waitForConfettiToEnd(): Promise<void> {
-		return new Promise((resolve) => {
-			const checkInterval = setInterval(() => {
-				if (confettiParticles.length === 0) {
-					clearInterval(checkInterval);
-					resolve();
-				}
-			}, 100);
-		});
-	}
-
 	let latestRequestId = 0;
 	const yieldToMain = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 	async function updateOccupiedBoundaries() {
@@ -134,9 +54,7 @@
 		const requestId = ++latestRequestId;
 
 		// Wait for any active confetti to finish
-		// if (confettiParticles.length > 0) {
-		// 	await waitForConfettiToEnd();
-		// }
+		// await confetti.waitForEnd();
 
 		if (requestId !== latestRequestId) return;
 
@@ -289,28 +207,7 @@
 				'waterway-label'
 			);
 
-			// Create confetti canvas overlay
-			confettiCanvas = document.createElement('canvas');
-			confettiCanvas.style.position = 'absolute';
-			confettiCanvas.style.top = '0';
-			confettiCanvas.style.left = '0';
-			confettiCanvas.style.zIndex = '10';
-			confettiCanvas.style.pointerEvents = 'none';
-			confettiCanvas.width = mapContainer.offsetWidth;
-			confettiCanvas.height = mapContainer.offsetHeight;
-			mapContainer.appendChild(confettiCanvas);
-
-			// Cache and warm up 2D context
-			confettiCtx = confettiCanvas.getContext('2d');
-			confettiCtx?.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
-
-			// Listen to map resize to update canvas size
-			map.on('resize', () => {
-				if (confettiCanvas) {
-					confettiCanvas.width = mapContainer.offsetWidth;
-					confettiCanvas.height = mapContainer.offsetHeight;
-				}
-			});
+			confetti = new Confetti(map);
 
 			// fetch happens while map is loading, synchronizes here
 			const boundariesData = await boundariesPromise;
@@ -327,6 +224,9 @@
 					source: 'boundaries',
 					paint: {
 						'fill-color': 'transparent',
+						// data-driven expressions cannot be animated,
+						// and cause erro when switching from literal --> data
+						'fill-color-transition': { duration: 0 },
 						'fill-opacity': 0.5
 					}
 				},
@@ -342,14 +242,7 @@
 	});
 
 	function resetMap() {
-		confettiParticles.length = 0;
-		if (animationFrameId !== null) {
-			cancelAnimationFrame(animationFrameId);
-			animationFrameId = null;
-		}
-		if (confettiCanvas && confettiCtx) {
-			confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
-		}
+		confetti.reset();
 		if (map?.getLayer('boundaries-fill')) {
 			map.setPaintProperty('boundaries-fill', 'fill-color', 'transparent');
 		}
@@ -367,7 +260,7 @@
 			const MAX_CONFETTI_BURSTS = 10;
 			const startIdx = Math.max(previousFeaturesCount, currentCount - MAX_CONFETTI_BURSTS);
 			for (let i = startIdx; i < currentCount; i++) {
-				triggerConfetti([coords[i * 2], coords[i * 2 + 1]]);
+				confetti.spawn(coords[i * 2], coords[i * 2 + 1]);
 			}
 		}
 		previousFeaturesCount = currentCount;
@@ -425,7 +318,7 @@
 	};
 
 	onMount(() => {
-		const interval = setInterval(refresh, 60_100);
+		const interval = setInterval(refresh, 120_100);
 		return () => clearInterval(interval);
 	});
 

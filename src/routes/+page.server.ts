@@ -3,7 +3,7 @@ import type { PageServerLoad } from './$types';
 import { ISR_SECRET } from '$app/env/private';
 import { getCalls } from '#lib/spreadsheet.ts';
 
-const CACHE_SECONDS = 60;
+const CACHE_SECONDS = 120;
 
 export const load = (async ({ setHeaders }) => {
 	// const collection = db.collection<Call>('calls');
