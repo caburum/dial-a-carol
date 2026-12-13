@@ -318,7 +318,9 @@
 	};
 
 	onMount(() => {
-		const interval = setInterval(refresh, 120_100);
+		// refreshes faster than ISR/cache headers are set, so once browser cache expires
+		// and ISR gets updated we should get the updated data sooner
+		const interval = setInterval(refresh, 60_100);
 		return () => clearInterval(interval);
 	});
 

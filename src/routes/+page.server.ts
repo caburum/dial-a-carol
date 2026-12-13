@@ -2,6 +2,7 @@ import type { PageServerLoad } from './$types';
 // import { db, type Call } from '#lib/db.server.ts';
 import { ISR_SECRET } from '$app/env/private';
 import { getCalls } from '#lib/spreadsheet.ts';
+import type { Config } from '@sveltejs/adapter-vercel';
 
 const CACHE_SECONDS = 120;
 
@@ -39,10 +40,6 @@ export const load = (async ({ setHeaders }) => {
 			buffer[offset++] = lat + (random() - 0.5) * 0.01;
 		}
 
-		setHeaders({
-			'Cache-Control': `public, max-age=${CACHE_SECONDS}`
-		});
-
 		return {
 			coords: buffer.slice(0, offset),
 			count: calls.length
@@ -56,9 +53,13 @@ export const load = (async ({ setHeaders }) => {
 	}
 }) satisfies PageServerLoad;
 
-export const config = {
+// todo: separate data stream into client +page.ts and ISR(?) api/+server.ts,
+// then prerender this page and have client stream the calls in.
+// ISR only does stale-while-revalidate so background refreshing may serve stale data
+export const config: Config = {
 	isr: {
 		expiration: CACHE_SECONDS,
-		bypassToken: ISR_SECRET
+		bypassToken: ISR_SECRET,
+		allowQuery: []
 	}
 };
