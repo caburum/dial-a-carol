@@ -25,9 +25,7 @@
 		previousFeaturesCount = 0,
 		confetti: Confetti,
 		// separate call counter to update id from streamed calls
-		// todo: ensure counter never decreases if cache is lagging
-		// (and effect on map entries, but only in streaming mode)
-		callCount: number = $derived(data.count ?? 0);
+		callCount: number = $derived(untrack(() => data.count) ?? 0);
 
 	function coordsToGeoJSON(coords: Float32Array) {
 		const count = coords.length / 2;
@@ -255,6 +253,10 @@
 		const coords = data.coords;
 		const currentCount = coords.length / 2;
 		if (currentCount === 0) return; // error state
+
+		// calls should not decrease if cache returns less calls then we have tracked
+		// todo: make sure streamed map entries don't also disappear when cache is lagging
+		if (data.count > untrack(() => callCount)) callCount = data.count;
 
 		const newCalls = currentCount - previousFeaturesCount;
 		if (newCalls < 0) {
