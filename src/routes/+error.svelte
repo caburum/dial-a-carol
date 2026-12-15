@@ -11,7 +11,7 @@
 			if ($isOnline) {
 				location.reload();
 			}
-		}, 5000);
+		}, 5000); // todo: backoff and handle 404s
 	});
 </script>
 

@@ -242,6 +242,8 @@
 		});
 	});
 
+	throw new Error('Intentional page render crash');
+
 	function resetMap() {
 		confetti.reset();
 		if (map?.getLayer('boundaries-fill')) {
