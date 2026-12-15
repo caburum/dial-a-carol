@@ -39,6 +39,7 @@ async def receive_webhook(request: Request):
 		raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST)
 	
 	id = request.query_params.get("id", "")
+	if id: text = text + f",{id}"
 
 	for queue in list(subscribers):
 		await queue.put((text, id))

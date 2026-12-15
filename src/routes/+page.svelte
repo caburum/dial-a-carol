@@ -6,6 +6,7 @@
 	import type { PageData } from './$types';
 	import IconButton from '@smui/icon-button';
 	import { booleanPointInPolygon } from '@turf/turf';
+	import { dev } from '$app/env';
 	import { PUBLIC_MAPBOX_ACCESS_TOKEN } from '$app/env/public';
 	import { refreshAll } from '$app/navigation';
 	import { updated } from '$app/state';
@@ -22,9 +23,11 @@
 		isMapLoaded = $state(false),
 		boundaries: Feature<Polygon | MultiPolygon>[] = [],
 		previousFeaturesCount = 0,
-		confetti: Confetti;
-
-	// todo: separate calls counter & update from id'd streamed calls, so counter never decreases
+		confetti: Confetti,
+		// separate call counter to update id from streamed calls
+		// todo: ensure counter never decreases if cache is lagging
+		// (and effect on map entries, but only in streaming mode)
+		callCount: number = $derived(data.count ?? 0);
 
 	function coordsToGeoJSON(coords: Float32Array) {
 		const count = coords.length / 2;
@@ -102,7 +105,7 @@
 		}
 	}
 
-	function addCall(lng: number, lat: number) {
+	function addCall(lng: number, lat: number, overrideCount: number | null = null) {
 		const next = new Float32Array(data.coords.length + 2);
 		next.set(data.coords);
 		next[data.coords.length] = lng;
@@ -111,7 +114,7 @@
 		data = {
 			...data,
 			coords: next,
-			count: data.count + 1
+			count: overrideCount ?? callCount + 1
 		};
 	}
 
@@ -273,13 +276,20 @@
 
 	let streamIcon: string | null = $state(null);
 	onMount(() => {
-		const streamKey = new URLSearchParams(window.location.search).get('stream');
-		if (!streamKey) {
+		// defaults to local-only stream (running on kiosk currently)
+		const stream = new URLSearchParams(window.location.search).get('stream');
+		if (!stream) {
 			streamIcon = null;
 			return;
 		}
 
-		const es = new EventSource(`http://localhost:8000/call-stream?key=${streamKey}`);
+		let streamUrl = dev && URL.parse(stream); // accept remote stream with full url (todo: whitelist domains for prod)
+		if (!streamUrl) {
+			streamUrl = new URL(`http://localhost:8000/call-stream`);
+			streamUrl.searchParams.set('key', stream);
+		}
+
+		const es = new EventSource(streamUrl);
 
 		es.onopen = () => {
 			streamIcon = 'bolt';
@@ -287,11 +297,11 @@
 
 		es.onmessage = (event) => {
 			console.log(event);
-			const [lat, lng] = (event.data as string).split(',').map(Number);
+			const [lat = NaN, lng = NaN, overrideCount = null] = (event.data as string).split(',').map(Number);
 			if (!isNaN(lat) && !isNaN(lng)) {
-				addCall(lng, lat); // note coordinate order
+				addCall(lng, lat, overrideCount); // note coordinate order
 			} else {
-				data = { ...data, count: data.count + 1 }; // location unknown
+				data = { ...data, count: overrideCount ?? callCount + 1 }; // location unknown
 			}
 			streamIcon = streamIcon === 'bolt' ? 'electric_bolt' : 'bolt';
 		};
@@ -365,7 +375,7 @@
 			{streamIcon}
 		</IconButton>
 	{/if}
-	<h1>{data.count.toLocaleString()} call{data.count == 1 ? '' : 's'}</h1>
+	<h1>{callCount.toLocaleString()} call{callCount == 1 ? '' : 's'}</h1>
 </div>
 
 <style>
