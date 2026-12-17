@@ -308,7 +308,12 @@
 
 		es.onmessage = (event) => {
 			console.log(event);
-			const [lat = NaN, lng = NaN, overrideCount = null] = (event.data as string).split(',').map(Number);
+			let [_lat, _lng, _overrideCount] = (event.data as string).split(',');
+			let lat = parseFloat(_lat),
+				lng = parseFloat(_lng),
+				overrideCount: number | null = parseInt(_overrideCount);
+			if (isNaN(overrideCount)) overrideCount == null;
+
 			if (!isNaN(lat) && !isNaN(lng)) {
 				addCall(lng, lat, overrideCount); // note coordinate order
 			} else {
