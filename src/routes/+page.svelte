@@ -60,6 +60,7 @@
 		if (requestId !== latestRequestId) return;
 
 		const occupiedBoundaries: (string | number)[] = [];
+		const boundaryNames = new Set<string>();
 		const coords = data.coords;
 
 		const start = performance.now();
@@ -79,6 +80,7 @@
 
 				if (booleanPointInPolygon([x, y], boundaryFeature.geometry)) {
 					occupiedBoundaries.push(boundaryFeature.id);
+					if (boundaryFeature.properties?.name) boundaryNames.add(boundaryFeature.properties.name);
 					break;
 				}
 			}
@@ -91,7 +93,7 @@
 			}
 		}
 
-		console.log(`checked occupied boundaries in ${(performance.now() - start).toFixed(2)}ms`);
+		console.log(`checked occupied boundaries in ${(performance.now() - start).toFixed(2)}ms`, boundaryNames);
 		if (map.getLayer('boundaries-fill')) {
 			map.setPaintProperty(
 				'boundaries-fill',
@@ -134,7 +136,11 @@
 				name: 'mercator' // 2d
 			},
 			center: [-4.3, 29],
-			zoom: 2
+			zoom: 2,
+			bounds: [-170, -60, 180, 75],
+			fitBoundsOptions: {
+				padding: 0
+			}
 		});
 
 		let boundariesPromise: Promise<{
