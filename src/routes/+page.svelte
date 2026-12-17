@@ -59,7 +59,6 @@
 
 		if (requestId !== latestRequestId) return;
 
-		const occupiedBoundaries: (string | number)[] = [];
 		const boundaryNames = new Set<string>();
 		const coords = data.coords;
 
@@ -78,8 +77,8 @@
 					continue;
 				}
 
-				if (booleanPointInPolygon([x, y], boundaryFeature.geometry)) {
-					occupiedBoundaries.push(boundaryFeature.id);
+				if (booleanPointInPolygon([x, y], boundaryFeature.geometry) && boundaryFeature.id) {
+					map.setFeatureState({ source: 'boundaries', id: boundaryFeature.id }, { occupied: true });
 					if (boundaryFeature.properties?.name) boundaryNames.add(boundaryFeature.properties.name);
 					break;
 				}
@@ -94,15 +93,6 @@
 		}
 
 		console.log(`checked occupied boundaries in ${(performance.now() - start).toFixed(2)}ms`, boundaryNames);
-		if (map.getLayer('boundaries-fill')) {
-			map.setPaintProperty(
-				'boundaries-fill',
-				'fill-color',
-				occupiedBoundaries.length > 0
-					? ['match', ['id'], Array.from(occupiedBoundaries), '#13294B', 'transparent']
-					: 'transparent'
-			);
-		}
 	}
 
 	function addCall(lng: number, lat: number, overrideCount: number | null = null) {
@@ -230,10 +220,11 @@
 					type: 'fill',
 					source: 'boundaries',
 					paint: {
-						'fill-color': 'transparent',
+						'fill-color': ['case', ['boolean', ['feature-state', 'occupied'], false], '#13294B', 'rgba(0, 0, 0, 0)'],
 						// data-driven expressions cannot be animated,
 						// and cause erro when switching from literal --> data
 						'fill-color-transition': { duration: 0 },
+						'fill-outline-color': 'rgba(0, 0, 0, 0)',
 						'fill-opacity': 0.5
 					}
 				},
@@ -250,9 +241,7 @@
 
 	function resetMap() {
 		confetti.reset();
-		if (map?.getLayer('boundaries-fill')) {
-			map.setPaintProperty('boundaries-fill', 'fill-color', 'transparent');
-		}
+		map.removeFeatureState({ source: 'boundaries' });
 	}
 
 	$effect(() => {
