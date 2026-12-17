@@ -49,6 +49,7 @@
 	}
 
 	let latestRequestId = 0;
+	let prevOccupied = new Set<string | number>();
 	const yieldToMain = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 	async function updateOccupiedBoundaries() {
 		if (boundaries.length === 0) return; // waiting for first run
@@ -59,6 +60,7 @@
 
 		if (requestId !== latestRequestId) return;
 
+		const nextOccupied = new Set<string | number>();
 		const boundaryNames = new Set<string>();
 		const coords = data.coords;
 
@@ -77,8 +79,8 @@
 					continue;
 				}
 
-				if (booleanPointInPolygon([x, y], boundaryFeature.geometry) && boundaryFeature.id) {
-					map.setFeatureState({ source: 'boundaries', id: boundaryFeature.id }, { occupied: true });
+				if (booleanPointInPolygon([x, y], boundaryFeature.geometry)) {
+					nextOccupied.add(boundaryFeature.id);
 					if (boundaryFeature.properties?.name) boundaryNames.add(boundaryFeature.properties.name);
 					break;
 				}
@@ -91,6 +93,19 @@
 				chunkStart = performance.now();
 			}
 		}
+
+		// update boundaries based on diff (including removing them)
+		for (const id of prevOccupied) {
+			if (!nextOccupied.has(id)) {
+				map.setFeatureState({ source: 'boundaries', id }, { occupied: false });
+			}
+		}
+		for (const id of nextOccupied) {
+			if (!prevOccupied.has(id)) {
+				map.setFeatureState({ source: 'boundaries', id }, { occupied: true });
+			}
+		}
+		prevOccupied = nextOccupied;
 
 		console.log(`checked occupied boundaries in ${(performance.now() - start).toFixed(2)}ms`, boundaryNames);
 	}
