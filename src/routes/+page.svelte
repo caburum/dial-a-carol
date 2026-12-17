@@ -257,6 +257,7 @@
 	function resetMap() {
 		confetti.reset();
 		map.removeFeatureState({ source: 'boundaries' });
+		prevOccupied.clear(); // sync
 	}
 
 	$effect(() => {
@@ -269,9 +270,7 @@
 		if (data.count > untrack(() => callCount)) callCount = data.count;
 
 		const newCalls = currentCount - previousFeaturesCount;
-		if (newCalls < 0) {
-			resetMap();
-		} else if (newCalls > 0 && previousFeaturesCount > 0 && map) {
+		if (newCalls > 0 && previousFeaturesCount > 0 && map) {
 			const MAX_CONFETTI_BURSTS = 10;
 			const startIdx = Math.max(previousFeaturesCount, currentCount - MAX_CONFETTI_BURSTS);
 			for (let i = startIdx; i < currentCount; i++) {
